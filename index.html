@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Derivatives in Agro-Product Tech: Palm Oil Synthesis</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #2e7d32;
+            --secondary: #e65100;
+            --bg: #f5f5f5;
+            --surface: #ffffff;
+            --text: #333333;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: var(--surface);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: var(--primary);
+            margin-top: 0;
+            text-align: center;
+        }
+        .meta-info {
+            font-style: italic;
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        @media(min-width: 768px) {
+            .grid { grid-template-columns: 1fr 1fr; }
+        }
+        .card {
+            background: #fafafa;
+            padding: 15px;
+            border-left: 4px solid var(--primary);
+            border-radius: 4px;
+        }
+        .card.derivative {
+            border-left-color: var(--secondary);
+        }
+        .formula {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            background: #eaeaea;
+            padding: 8px;
+            border-radius: 4px;
+            display: inline-block;
+            margin-top: 5px;
+        }
+        .chart-container {
+            position: relative;
+            margin-bottom: 25px;
+            height: 400px;
+            width: 100%;
+        }
+        #dashboard {
+            background: #e8f5e9;
+            border: 2px dashed var(--primary);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        #dashboard.active {
+            background: #fff3e0;
+            border-color: var(--secondary);
+        }
+        .result-val {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+        .instruction {
+            color: #777;
+            font-weight: bold;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Oil Palm Mesocarp Lipogenesis & Derivatives</h1>
+    <div class="meta-info">Tailored for SFP: Agro Product Technology Students | Data Context: MPOB Harvesting Guidelines</div>
+
+    <div class="card" style="border-left-color: #0288d1; margin-bottom: 20px;">
+        <h3>The Bioscience Problem</h3>
+        <p>In Agro-product processing, timing the harvest of Oil Palm Fresh Fruit Bunches (FFB) is critical. If harvested too early, lipid synthesis (oil accumulation) is incomplete, hurting oil extraction rates (OER). If harvested too late, the oil degrades into Free Fatty Acids (FFA), ruining quality. By plotting total oil accumulation $f(x)$ against Weeks After Anthesis (WAA), the derivative $f'(x)$ tells us the exact speed of oil production, identifying the optimal physiological peak.</p>
+    </div>
+
+    <div class="grid">
+        <div class="card">
+            <h3>Total Oil Accumulation: $f(x)$</h3>
+            <p>Percentage of oil in dry mesocarp over time ($x$ in weeks):</p>
+            <div class="formula">f(x) = 50 / (1 + e^(-0.4 * (x - 16)))</div>
+        </div>
+        <div class="card derivative">
+            <h3>Rate of Accumulation: $f'(x)$</h3>
+            <p>The derivative representing oil production speed (%/week):</p>
+            <div class="formula">f'(x) = (20 * e^(-0.4*(x-16))) / (1 + e^(-0.4*(x-16)))²</div>
+        </div>
+    </div>
+
+    <div class="chart-container">
+        <canvas id="growthChart"></canvas>
+    </div>
+
+    <div id="dashboard">
+        <p class="instruction">💡 Click anywhere inside the chart area to inspect the biological rate of change at that specific week!</p>
+        <div id="analysis-output" style="display: none;">
+            <div class="result-val" style="color: var(--primary);">At Week <span id="out-week">0</span> After Anthesis:</div>
+            <div class="result-val">Total Oil Content $f(x)$: <span id="out-f" style="color: var(--primary);">0</span>%</div>
+            <div class="result-val">Accumulation Speed $f'(x)$: <span id="out-df" style="color: var(--secondary);">0</span> % per week</div>
+            <p id="out-explain" style="margin-top: 10px; font-style: italic; color: #444;"></p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Constants for our biological logistic model
+    const L = 50;    // Max accumulation (%)
+    const k = 0.4;   // Growth rate constant
+    const x0 = 16;   // Inflection point (weeks)
+
+    // Mathematical Functions
+    function f(x) {
+        return L / (1 + Math.exp(-k * (x - x0)));
+    }
+
+    function df(x) {
+        const num = L * k * Math.exp(-k * (x - x0));
+        const den = Math.pow(1 + Math.exp(-k * (x - x0)), 2);
+        return num / den;
+    }
+
+    // Generate Data Points for Weeks 8 to 24
+    const labels = [];
+    const fxData = [];
+    const dfxData = [];
+
+    for (let x = 8; x <= 24; x += 0.5) {
+        labels.push(x);
+        fxData.push(f(x));
+        dfxData.push(df(x));
+    }
+
+    // Setup Chart.js
+    const ctx = document.getElementById('growthChart').getContext('2d');
+    const growthChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Total Oil Cont. f(x) [%]',
+                    data: fxData,
+                    borderColor: '#2e7d32',
+                    backgroundColor: 'rgba(46, 125, 50, 0.1)',
+                    yAxisID: 'y',
+                    borderWidth: 3,
+                    tension: 0.2
+                },
+                {
+                    label: "Oil Accumulation Speed f'(x) [%/week]",
+                    data: dfxData,
+                    borderColor: '#e65100',
+                    backgroundColor: 'rgba(230, 81, 0, 0.05)',
+                    yAxisID: 'y1',
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    tension: 0.2
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'Lipid Accumulation Curve vs Maturity Weeks',
+                    font: { size: 16 }
+                }
+            },
+            scales: {
+                x: {
+                    title: { display: true, text: 'Weeks After Anthesis (WAA)' }
+                },
+                y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                    title: { display: true, text: 'Total Oil content (% Dry Weight)' },
+                    min: 0,
+                    max: 60
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    title: { display: true, text: 'Synthesis Rate (% Change / Week)' },
+                    min: 0,
+                    max: 6,
+                    grid: { drawOnChartArea: false }
+                }
+            },
+            // Handle clicking events to evaluate the derivative
+            onClick: (e) => {
+                const points = growthChart.getElementsAtEventForMode(e, 'index', { intersect: false }, true);
+                if (points.length > 0) {
+                    const index = points[0].index;
+                    const clickedWeek = growthChart.data.labels[index];
+                    
+                    evaluateCalculus(clickedWeek);
+                }
+            }
+        }
+    });
+
+    // Provide the calculus output and biological interpretation
+    function evaluateCalculus(week) {
+        const totalOil = f(week).toFixed(2);
+        const rate = df(week).toFixed(2);
+
+        document.getElementById('out-week').innerText = week;
+        document.getElementById('out-f').innerText = totalOil;
+        document.getElementById('out-df').innerText = rate;
+
+        let explanation = "";
+        const dash = document.getElementById('dashboard');
+        dash.className = "active";
+
+        // Biological context categorization based on derivative values
+        if (week < 14) {
+            explanation = `🔴 **Lag Phase:** The derivative is very low (${rate}%/wk). Cells are dividing, but lipid biosynthesis has barely started. Harvesting now yields almost no oil.`;
+        } else if (week >= 14 && week <= 18) {
+            explanation = `🔥 **Exponential Synthesis Phase:** The derivative is at its maximum absolute peak around week 16 (${rate}%/wk). This is the inflection point where the biological engine is working at full throttle. Oil is piling up rapidly!`;
+        } else if (week > 18 && week <= 21) {
+            explanation = `🟢 **Plateau Phase (Optimal Harvest Window):** The derivative is dropping towards zero. Total oil is flatlining at its maximum (~${totalOil}%). This means synthesis is shutting down because the fruit is perfectly ripe. **Harvest now for maximum industrial extraction yield!**`;
+        } else {
+            explanation = `⚠️ **Over-ripening / Degradation Phase:** The derivative has flattened completely. While you have max total oil, keeping it unharvested triggers enzymatic rancidity, creating free fatty acids which degrade agro-processing quality standards.`;
+        }
+
+        document.querySelector('.instruction').style.display = 'none';
+        document.getElementById('analysis-output').style.display = 'block';
+        document.getElementById('out-explain').innerHTML = explanation;
+    }
+</script>
+
+</body>
+</html>
